@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>圣诞盲盒树 · 礼物分享</title>
+  <style>
+    :root {
+      --bg1: #0b1626; --bg2: #152b44; --bg3: #221b33;
+      --glass: rgba(255, 255, 255, 0.12); --border: rgba(255, 255, 255, 0.24);
+      --text: #f8fafc; --muted: #cbd5e1; --gold: #fde68a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 50% 15%, #274669 0%, var(--bg2) 42%, var(--bg1) 76%, var(--bg3) 100%);
+      overflow-x: hidden;
+    }
+    #snow, #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #snow { z-index: 1; } #confetti { z-index: 60; }
+    .wrap { position: relative; z-index: 2; max-width: 520px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom)); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pill { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(253,230,138,0.14); border: 1px solid rgba(253,230,138,0.35); color: var(--gold); }
+    .btn { border: 1px solid var(--border); background: var(--glass); color: var(--text); padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 999px; }
+    .btn-primary { background: linear-gradient(135deg, #dc2626, #b91c1c); border-color: rgba(254,202,202,0.45); }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #b45309); border-color: rgba(254,240,138,0.5); }
+    .card { background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 12px; backdrop-filter: blur(14px); }
+    h1 { margin: 4px 0; font-size: 22px; text-align: center; color: var(--gold); }
+    .sub { margin: 0 0 12px; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.5; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    input { width: 100%; border: 1px solid var(--border); background: rgba(2, 6, 23, 0.65); color: #fff; border-radius: 10px; padding: 9px 11px; font-size: 13px; outline: none; }
+    .gift-row { border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 10px; margin-bottom: 8px; background: rgba(255,255,255,0.04); }
+    .gift-row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; color: var(--gold); }
+    .grid-2 { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; display: block; }
+    .check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin: 8px 0; }
+    .check input { width: auto; }
+    .stage { position: relative; width: 100%; max-width: 360px; aspect-ratio: 3/4; margin: 4px auto 10px; }
+    .tree-svg { width: 100%; height: 100%; filter: drop-shadow(0 16px 26px rgba(0,0,0,0.45)); }
+    .ornaments { position: absolute; inset: 0; pointer-events: none; }
+    .ball { position: absolute; pointer-events: auto; width: 44px; height: 44px; margin-left: -22px; margin-top: -22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.7); color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,0.35), inset -6px -8px 12px rgba(0,0,0,0.28), inset 5px 5px 10px rgba(255,255,255,0.45); animation: sway 3.4s ease-in-out infinite; }
+    .ball.opened { opacity: 0.6; filter: grayscale(0.25); animation: none; }
+    .ball.locked { opacity: 0.35; cursor: not-allowed; animation: none; }
+    @keyframes sway { 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)} }
+    .status { text-align: center; font-size: 13px; color: var(--gold); margin: 6px 0 10px; }
+    .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .gate-blur { filter: blur(10px); pointer-events: none; user-select: none; }
+    .err-msg { color: #fca5a5; font-size: 12px; min-height: 18px; margin-top: 6px; text-align: center; }
+    .mask { position: fixed; inset: 0; background: rgba(2,6,23,0.76); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40; }
+    .mask.show { display: flex; }
+    .modal { width: 100%; max-width: 380px; max-height: 82vh; overflow-y: auto; background: #0f172a; border: 1px solid var(--border); border-radius: 20px; padding: 18px; }
+    .item { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px; background: rgba(255,255,255,0.06); margin-bottom: 7px; font-size: 13px; }
+    .share-box { word-break: break-all; font-size: 12px; background: rgba(2,6,23,0.8); border: 1px dashed var(--gold); border-radius: 10px; padding: 10px; color: #fef08a; margin: 10px 0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <canvas id="confetti"></canvas>
+  <div class="wrap">
+    <div class="topbar">
+      <span class="pill" id="modeBadge">撰写模式</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" id="switchToEditBtn">去写礼物</button>
+        <button class="btn btn-sm" id="summaryBtn">已拆清单</button>
+      </div>
+    </div>
+    <section class="card" id="editorView">
+      <h1>定制圣诞盲盒树</h1>
+      <p class="sub">填好礼物、数量和可拆上限后生成链接；可加访问码防误点或提前看。</p>
+      <div class="grid-3" style="margin-bottom:8px;">
+        <div><label class="lbl">树上礼球总数</label><input type="number" id="ballCountInput" min="1" max="12" value="6" /></div>
+        <div><label class="lbl">每人最多可拆</label><input type="number" id="maxPickInput" min="1" max="12" value="2" /></div>
+        <div><label class="lbl">祝福标题</label><input type="text" id="titleInput" value="圣诞专属盲盒树" /></div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label class="lbl">接收端访问码（可选，留空则免输；区分大小写）</label>
+        <input type="text" id="accessCodeInput" placeholder="例如：XMAS2026 或 奶茶暗号" maxlength="32" />
+      </div>
+      <label class="check"><input type="checkbox" id="ephemeralOpenCheck" /><span>关闭/重开页面后重置已拆状态</span></label>
+      <div id="giftListEditor"></div>
+      <div class="row">
+        <button class="btn" id="addGiftBtn">+ 添加一种礼物</button>
+        <button class="btn btn-gold" id="generateLinkBtn" style="flex:1;">生成只读分享链接</button>
+      </div>
+    </section>
+    <section class="card hidden" id="viewerView">
+      <div id="viewerContent">
+        <h1 id="viewerTitle">圣诞专属盲盒树</h1>
+        <p class="sub" id="viewerSub">点击礼球拆开惊喜，已锁定不可修改</p>
+        <div class="stage">
+          <svg class="tree-svg" viewBox="0 0 300 400">
+            <defs>
+              <linearGradient id="tg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/></linearGradient>
+              <linearGradient id="tg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#0f3d23"/></linearGradient>
+            </defs>
+            <ellipse cx="150" cy="356" rx="108" ry="18" fill="rgba(241,245,249,0.22)" />
+            <rect x="132" y="305" width="36" height="52" rx="6" fill="#7c4a21" />
+            <path d="M150 112 L42 315 Q150 335 258 315 Z" fill="url(#tg2)" />
+            <path d="M150 76 L62 246 Q150 264 238 246 Z" fill="url(#tg1)" />
+            <path d="M150 40 L84 172 Q150 186 216 172 Z" fill="url(#tg2)" />
+            <polygon points="150,12 157,26 172,28 161,39 164,54 150,47 136,54 139,39 128,28 143,26" fill="#fde047" />
+          </svg>
+          <div class="ornaments" id="ornaments"></div>
+        </div>
+        <div class="status" id="statusText"></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="openSummaryBtn">查看已拆礼物</button>
+          <button class="btn hidden" id="resetSessionBtn">本次重开重置</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="mask" id="gateModal"><div class="modal" style="text-align:center;"><div style="font-size:42px;margin-bottom:6px;">🔐</div><h3 style="margin:0 0 6px;color:var(--gold);">输入兑换暗号 / 访问码</h3><p class="sub" style="margin-bottom:10px;">该盲盒已开启校验，输入对方给你的暗号后才能拆礼。</p><input type="text" id="gateCodeInput" placeholder="请输入访问码" autocomplete="off" /><div class="err-msg" id="gateErr"></div><button class="btn btn-primary" style="width:100%;margin-top:6px;" id="unlockBtn">验证并解锁</button></div></div>
+  <div class="mask" id="shareModal"><div class="modal"><h3 style="margin:0 0 6px;color:var(--gold);">只读分享链接已生成</h3><p class="sub" style="text-align:left;margin-bottom:6px;" id="shareTip"></p><div class="share-box" id="shareUrlBox"></div><div class="row"><button class="btn btn-primary" id="copyUrlBtn" style="flex:1;">复制链接</button><button class="btn" id="previewShareBtn">进入接收预览</button></div><button class="btn" style="width:100%;" id="closeShareModal">关闭</button></div></div>
+  <div class="mask" id="giftModal"><div class="modal" style="text-align:center;"><div id="gmEmoji" style="font-size:52px;">🎁</div><h3 id="gmTitle" style="margin:8px 0;color:var(--gold);"></h3><p id="gmDesc" class="sub"></p><div class="share-box">暗号：<span id="gmCode"></span></div><button class="btn btn-primary" style="width:100%;" id="closeGiftModal">收下啦</button></div></div>
+  <div class="mask" id="summaryModal"><div class="modal"><h3 style="margin:0 0 10px;color:var(--gold);">已拆礼物清单</h3><div id="summaryBody"></div><button class="btn btn-primary" style="width:100%;margin-top:8px;" id="closeSummaryModal">知道了</button></div></div>
+  <script>
+    const SLOTS=[{x:50,y:28},{x:38,y:43},{x:62,y:44},{x:31,y:58},{x:50,y:57},{x:69,y:59},{x:25,y:73},{x:43,y:72},{x:58,y:73},{x:75,y:74},{x:36,y:84},{x:64,y:84}];
+    const COLORS=["#ef4444","#f59e0b","#3b82f6","#ec4899","#10b981","#8b5cf6"];
+    let draftGifts=[{emoji:"🧋",title:"奶茶一杯",desc:"甜度冰量自选",count:2,code:"TEA-01"},{emoji:"🍱",title:"精美午餐一顿",desc:"食堂升级或简餐外卖",count:1,code:"LUNCH-02"},{emoji:"🍰",title:"小甜品一份",desc:"蛋糕/蛋挞任选",count:1,code:"CAKE-03"}];
+    let activeConfig=null,openedIndices=[],assignedGifts=[],isUnlocked=true;
+    async function sha256Hex(str){
+      if(window.crypto&&crypto.subtle){
+        const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16);
+      }
+      let h=2166136261;for(const c of new TextEncoder().encode(str)){h^=c;h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,"0");
+    }
+    function encodeCfg(obj){const bytes=new TextEncoder().encode(JSON.stringify(obj));let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+    function decodeCfg(str){const b64=str.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((str.length+3)%4);const bin=atob(b64);return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));}
+    function esc(s){return String(s||"").replace(/"/g,"&quot;");}
+    function renderEditor(){
+      const box=document.getElementById("giftListEditor");box.innerHTML="";
+      draftGifts.forEach((g,i)=>{
+        const div=document.createElement("div");div.className="gift-row";
+        div.innerHTML=`<div class="gift-row-head"><span>礼物 #${i+1}</span>${draftGifts.length>1?`<button class="btn btn-sm" onclick="removeGift(${i})">删除</button>`:""}</div>
+          <div class="grid-2" style="margin-bottom:6px;"><input value="${esc(g.emoji)}" oninput="draftGifts[${i}].emoji=this.value" placeholder="Emoji"/><input value="${esc(g.title)}" oninput="draftGifts[${i}].title=this.value" placeholder="礼物名称"/></div>
+          <div class="grid-2"><input type="number" min="1" max="12" value="${g.count}" oninput="draftGifts[${i}].count=Math.max(1,Number(this.value)||1)" placeholder="数量"/><input value="${esc(g.desc)}" oninput="draftGifts[${i}].desc=this.value" placeholder="补充说明"/></div>`;
+        box.appendChild(div);
+      });
+    }
+    window.removeGift=(i)=>{draftGifts.splice(i,1);renderEditor();};
+    document.getElementById("addGiftBtn").onclick=()=>{draftGifts.push({emoji:"🎁",title:"圣诞小惊喜",desc:"凭截图兑换",count:1,code:"XMAS-"+(draftGifts.length+1)});renderEditor();};
+    async function buildConfigFromEditor(){
+      const ballCount=Math.min(12,Math.max(1,Number(document.getElementById("ballCountInput").value)||6));
+      const maxPick=Math.min(ballCount,Math.max(1,Number(document.getElementById("maxPickInput").value)||1));
+      const title=document.getElementById("titleInput").value.trim()||"圣诞专属盲盒树";
+      const rawCode=document.getElementById("accessCodeInput").value.trim();
+      const codeHash=rawCode?await sha256Hex(rawCode):"";
+      const ephemeral=document.getElementById("ephemeralOpenCheck").checked;
+      const id="box_"+Math.random().toString(36).slice(2,8);
+      return{id,title,ballCount,maxPick,ephemeral,codeHash,gifts:draftGifts.map((g,idx)=>({emoji:g.emoji||"🎁",title:g.title||"小礼物",desc:g.desc||"圣诞专属兑换",count:Math.max(1,Number(g.count)||1),code:g.code||("GIFT-"+(idx+1))}))};
+    }
+    document.getElementById("generateLinkBtn").onclick=async()=>{
+      const cfg=await buildConfigFromEditor();
+      const rawCode=document.getElementById("accessCodeInput").value.trim();
+      const url=`${location.href.split("#")[0].split("?")[0]}#box=${encodeCfg(cfg)}`;
+      document.getElementById("shareUrlBox").textContent=url;
+      document.getElementById("shareTip").textContent=rawCode?"已开启访问码校验（密码不会写入链接），请单独发给对方。":"未设访问码，发微信后为只读模式。";
+      document.getElementById("shareModal").classList.add("show");
+      document.getElementById("previewShareBtn").onclick=()=>{document.getElementById("shareModal").classList.remove("show");location.hash="box="+encodeCfg(cfg);loadFromHash();};
+    };
+    document.getElementById("copyUrlBtn").onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById("shareUrlBox").textContent);alert("链接已复制");}catch{alert("请长按手动复制");}};
+    function expandGiftsPool(cfg){
+      const pool=[];cfg.gifts.forEach(g=>{for(let c=0;c<g.count;c++)pool.push({...g});});
+      let seed=cfg.id.split("").reduce((a,ch)=>a+ch.charCodeAt(0),0);
+      for(let i=pool.length-1;i>0;i--){seed=(seed*1664525+1013904223)%4294967296;const j=seed%(i+1);[pool[i],pool[j]]=[pool[j],pool[i]];}
+      return Array.from({length:cfg.ballCount},(_,i)=>pool.length?pool[i%pool.length]:{emoji:"🎁",title:"小礼物",desc:"圣诞快乐",code:"XMAS"});
+    }
+    function enterViewer(cfg){
+      activeConfig=cfg;assignedGifts=expandGiftsPool(cfg);
+      if(cfg.ephemeral){openedIndices=[];isUnlocked=!cfg.codeHash;document.getElementById("resetSessionBtn").classList.remove("hidden");}
+      else{document.getElementById("resetSessionBtn").classList.add("hidden");try{openedIndices=JSON.parse(localStorage.getItem("xmas_opened_"+cfg.id)||"[]");}catch{openedIndices=[];}isUnlocked=!cfg.codeHash||sessionStorage.getItem("xmas_unlocked_"+cfg.id)==="1";}
+      document.getElementById("editorView").classList.add("hidden");document.getElementById("viewerView").classList.remove("hidden");
+      document.getElementById("modeBadge").textContent=isUnlocked?"只读接收模式":"已上锁";
+      document.getElementById("switchToEditBtn").textContent="新建盲盒";
+      document.getElementById("viewerTitle").textContent=cfg.title;
+      document.getElementById("viewerSub").textContent=`共 ${cfg.ballCount} 个礼球，你最多可拆 ${cfg.maxPick} 个（已锁定不可修改）`;
+      renderBalls();applyGateState();
+    }
+    function applyGateState(){
+      const content=document.getElementById("viewerContent"),gate=document.getElementById("gateModal");
+      if(!isUnlocked){content.classList.add("gate-blur");document.getElementById("gateCodeInput").value="";document.getElementById("gateErr").textContent="";gate.classList.add("show");}
+      else{content.classList.remove("gate-blur");gate.classList.remove("show");}
+    }
+    document.getElementById("unlockBtn").onclick=async()=>{
+      const input=document.getElementById("gateCodeInput").value.trim(),err=document.getElementById("gateErr");
+      if(!input){err.textContent="请先输入访问码";return;}
+      if(await sha256Hex(input)!==activeConfig.codeHash){err.textContent="访问码不对";return;}
+      isUnlocked=true;if(!activeConfig.ephemeral)sessionStorage.setItem("xmas_unlocked_"+activeConfig.id,"1");
+      document.getElementById("modeBadge").textContent="只读接收模式";applyGateState();
+    };
+    function renderBalls(){
+      const layer=document.getElementById("ornaments");layer.innerHTML="";const limitReached=openedIndices.length>=activeConfig.maxPick;
+      for(let i=0;i<activeConfig.ballCount;i++){
+        const slot=SLOTS[i%SLOTS.length],isOpened=openedIndices.includes(i),isLocked=!isOpened&&limitReached;
+        const btn=document.createElement("button");btn.className="ball"+(isOpened?" opened":"")+(isLocked?" locked":"");
+        btn.style.left=slot.x+"%";btn.style.top=slot.y+"%";btn.style.background=COLORS[i%COLORS.length];
+        btn.textContent=isOpened?assignedGifts[i].emoji:"🎁";
+        btn.onclick=(e)=>{
+          if(!isUnlocked){applyGateState();return;}
+          if(isOpened){showGift(assignedGifts[i]);return;}
+          if(isLocked){alert(`本次最多只能拆 ${activeConfig.maxPick} 个礼球哦`);return;}
+          openedIndices.push(i);if(!activeConfig.ephemeral)localStorage.setItem("xmas_opened_"+activeConfig.id,JSON.stringify(openedIndices));
+          const r=e.currentTarget.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);renderBalls();showGift(assignedGifts[i]);
+        };
+        layer.appendChild(btn);
+      }
+      document.getElementById("statusText").textContent=`已拆 ${openedIndices.length} / ${activeConfig.maxPick} 个额度（树上共 ${activeConfig.ballCount} 球）`;
+    }
+    function showGift(g){if(!isUnlocked){applyGateState();return;}document.getElementById("gmEmoji").textContent=g.emoji;document.getElementById("gmTitle").textContent=g.title;document.getElementById("gmDesc").textContent=g.desc;document.getElementById("gmCode").textContent=g.code;document.getElementById("giftModal").classList.add("show");}
+    document.getElementById("resetSessionBtn").onclick=()=>{openedIndices=[];renderBalls();};
+    document.getElementById("switchToEditBtn").onclick=()=>{location.hash="";document.getElementById("viewerView").classList.add("hidden");document.getElementById("editorView").classList.remove("hidden");document.getElementById("modeBadge").textContent="撰写模式";document.getElementById("switchToEditBtn").textContent="去写礼物";renderEditor();};
+    const openSummary=()=>{if(!isUnlocked){applyGateState();return;}const body=document.getElementById("summaryBody");body.innerHTML=openedIndices.length?"":"<p class='sub'>还没拆开任何礼球</p>";openedIndices.forEach(idx=>{const g=assignedGifts[idx];body.innerHTML+=`<div class="item"><span style="font-size:22px;">${g.emoji}</span><div><b>${g.title}</b><div style="font-size:12px;color:#cbd5e1;">${g.desc} · 暗号 ${g.code}</div></div></div>`;});document.getElementById("summaryModal").classList.add("show");};
+    document.getElementById("summaryBtn").onclick=openSummary;document.getElementById("openSummaryBtn").onclick=openSummary;
+    ["closeShareModal","closeGiftModal","closeSummaryModal"].forEach(id=>{document.getElementById(id).onclick=()=>document.querySelectorAll(".mask").forEach(m=>{if(m.id!=="gateModal"||isUnlocked)m.classList.remove("show");});});
+    function loadFromHash(){const m=location.hash.match(/box=([^&]+)/);if(m){try{enterViewer(decodeCfg(m[1]));return;}catch{}}renderEditor();}
+    const snow=document.getElementById("snow"),sctx=snow.getContext("2d"),conf=document.getElementById("confetti"),cctx=conf.getContext("2d");
+    let flakes=Array.from({length:45},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1,v:Math.random()*0.8+0.4})),parts=[];
+    function resize(){snow.width=conf.width=innerWidth;snow.height=conf.height=innerHeight;}resize();addEventListener("resize",resize);
+    function burst(x,y){for(let i=0;i<36;i++){const a=Math.random()*6.28,sp=Math.random()*5+2;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,c:COLORS[i%COLORS.length],l:1});}}
+    (function loop(){sctx.clearRect(0,0,snow.width,snow.height);sctx.fillStyle="rgba(255,255,255,0.75)";flakes.forEach(f=>{sctx.beginPath();sctx.arc(f.x,f.y,f.r,0,6.28);sctx.fill();f.y+=f.v;if(f.y>snow.height){f.y=-4;f.x=Math.random()*snow.width;}});cctx.clearRect(0,0,conf.width,conf.height);parts=parts.filter(p=>p.l>0.03);parts.forEach(p=>{cctx.globalAlpha=p.l;cctx.fillStyle=p.c;cctx.fillRect(p.x,p.y,6,4);p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.l-=0.025;});cctx.globalAlpha=1;requestAnimationFrame(loop);})();
+    loadFromHash();
+  </script>
+</body>
+</html>
